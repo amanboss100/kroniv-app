@@ -287,10 +287,13 @@ class KronivAI {
             'Reply in short, sharp, practical Hinglish (max 4 lines, no generic fluff).';
 
         final url = Uri.parse(
-            'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=$key');
+            'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent');
         final res = await http.post(
           url,
-          headers: {'Content-Type': 'application/json'},
+          headers: {
+            'Content-Type': 'application/json',
+            'x-goog-api-key': key,
+          },
           body: jsonEncode({
             'contents': [
               {
@@ -308,8 +311,12 @@ class KronivAI {
             return text.trim();
           }
         }
-      } catch (_) {
-        // Gracefully fall back to offline smart AI
+        final snippet = res.body.length > 220 ? res.body.substring(0, 220) : res.body;
+        return 'Gemini Error ${res.statusCode}: $snippet\n\n' +
+            _offlineBrain(prompt.toLowerCase(), data, phoneMinutes);
+      } catch (e) {
+        return 'Connection Error: $e\n\n' +
+            _offlineBrain(prompt.toLowerCase(), data, phoneMinutes);
       }
     }
 
